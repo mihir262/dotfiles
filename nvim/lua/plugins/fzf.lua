@@ -34,8 +34,3 @@ require('fzf-lua').setup({
     border = '8',
   },
 })
-
-vim.keymap.set('n', '<C-p>', '<cmd>FzfLua files<cr>', { desc = 'Find files' })
-vim.keymap.set('n', '<leader>f', '<cmd>FzfLua files<cr>', { desc = 'Find files' })
-vim.keymap.set('n', '<leader>s', '<cmd>FzfLua live_grep<cr>', { desc = 'Search in files' })
-vim.keymap.set('n', '<leader>b', '<cmd>FzfLua buffers<cr>', { desc = 'Find buffers' })

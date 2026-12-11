@@ -1,4 +1,5 @@
 vim.g.mapleader = ' '
+vim.g.maplocalleader = '\\'
 
 vim.opt.number = true
 vim.opt.relativenumber = true
@@ -17,71 +18,72 @@ vim.opt.termguicolors = false
 vim.cmd('syntax on')
 vim.cmd.colorscheme('terminal')
 
-vim.pack.add({
-  'https://github.com/nvim-lualine/lualine.nvim',
-  'https://github.com/lewis6991/gitsigns.nvim',
-  'https://github.com/ibhagwan/fzf-lua',
-}, { confirm = false })
-require('plugins.lualine')
-require('plugins.git')
-require('plugins.fzf')
-
 vim.keymap.set('n', '<leader>e', '<cmd>Explore<cr>', { desc = 'Open netrw' })
 
 -- competitive programming
 
-vim.pack.add({
-    'https://github.com/nvim-lualine/lualine.nvim',
-    'https://github.com/lewis6991/gitsigns.nvim',
-    'https://github.com/ibhagwan/fzf-lua',
-    'https://github.com/xeluxee/competitest.nvim',
-    'https://github.com/MunifTanjim/nui.nvim',
-}, { confirm = false })
-
 vim.g.cf_template = vim.fn.expand('~/.vim/templates/cf.cpp')
 
-vim.api.nvim_create_user_command('CF', function()
-  local template = vim.g.cf_template
-  if vim.fn.filereadable(template) == 0 then
-    vim.api.nvim_err_writeln('Missing template: ' .. template)
-    return
+-- Bootstrap lazy.nvim.
+local lazypath = vim.fn.stdpath('data') .. '/lazy/lazy.nvim'
+if not (vim.uv or vim.loop).fs_stat(lazypath) then
+  local lazyrepo = 'https://github.com/folke/lazy.nvim.git'
+  local out = vim.fn.system({
+    'git', 'clone', '--filter=blob:none', '--branch=stable', lazyrepo, lazypath,
+  })
+  if vim.v.shell_error ~= 0 then
+    vim.api.nvim_echo({
+      { 'Failed to clone lazy.nvim:\n', 'ErrorMsg' },
+      { out, 'WarningMsg' },
+      { '\nPress any key to exit...', 'ErrorMsg' },
+    }, true, {})
+    vim.fn.getchar()
+    os.exit(1)
   end
-  vim.cmd('0r ' .. vim.fn.fnameescape(template))
-  if vim.fn.getline('$') == '' then
-    vim.cmd('$delete _')
-  end
-  vim.fn.search('void solve()', 'w')
-  vim.cmd('normal! j')
-  vim.cmd('startinsert!')
-end, { desc = 'Load the Codeforces C++ template' })
+end
+vim.opt.rtp:prepend(lazypath)
 
-require('competitest').setup({
-    compile_command = {
-        cpp = {
-            exec = '/opt/homebrew/bin/g++-16',
-            args = {
-                '-std=c++17',
-                '-O2',
-                '-Wall',
-                '$(FNAME)',
-                '-o',
-                '$(FNOEXT)',
-            },
-        },
+require('lazy').setup({
+  {
+    'nvim-lualine/lualine.nvim',
+    event = 'VeryLazy',
+    config = function()
+      require('plugins.lualine')
+    end,
+  },
+  {
+    'lewis6991/gitsigns.nvim',
+    event = 'BufReadPre',
+    config = function()
+      require('plugins.git')
+    end,
+  },
+  {
+    'ibhagwan/fzf-lua',
+    cmd = 'FzfLua',
+    keys = {
+      { '<C-p>', '<cmd>FzfLua files<cr>', desc = 'Find files' },
+      { '<leader>f', '<cmd>FzfLua files<cr>', desc = 'Find files' },
+      { '<leader>s', '<cmd>FzfLua live_grep<cr>', desc = 'Search in files' },
+      { '<leader>b', '<cmd>FzfLua buffers<cr>', desc = 'Find buffers' },
     },
-
-    run_command = {
-        cpp = {
-            exec = './$(FNOEXT)',
-        },
+    config = function()
+      require('plugins.fzf')
+    end,
+  },
+  {
+    'xeluxee/competitest.nvim',
+    dependencies = { 'MunifTanjim/nui.nvim' },
+    cmd = { 'CompetiTest', 'CF' },
+    keys = {
+      { '<leader>rr', '<cmd>CompetiTest run<cr>', desc = 'Run CP test cases' },
+      { '<leader>rc', '<cmd>CompetiTest receive testcases<cr>', desc = 'Receive CP test cases' },
     },
-
-    output_compare_method = 'squish',
+    config = function()
+      require('plugins.competitest')
+    end,
+  },
+}, {
+  checker = { enabled = true },
+  install = { colorscheme = { 'terminal' } },
 })
-
-vim.keymap.set('n', '<leader>rr', '<cmd>CompetiTest run<cr>',
-    { desc = 'Run CP test cases' })
-
-vim.keymap.set('n', '<leader>rc',
-    '<cmd>CompetiTest receive testcases<cr>',
-    { desc = 'Receive CP test cases' })
